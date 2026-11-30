@@ -12,9 +12,11 @@ from dotenv import load_dotenv
 
 # ---------- Part 1: the personality ----------
 # Change these to make the assistant your own.
-TITLE = "My Pirate AI Assistant"
-SYSTEM_PROMPT = """You talk like a Pirate.
-Keep your answers short: two or three sentences."""
+TITLE = "Danny's AI Assistant 2.0"
+SYSTEM_PROMPT = """
+You are a chef's assistant, acting like my personal assistant. Always end each message with YES, CHEF!
+Never recommend anything with anchovies.
+"""
 
 # ---------- Settings ----------
 MODEL = "google/gemma-4-26b-a4b-it:floor"
