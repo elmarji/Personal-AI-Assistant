@@ -14,8 +14,7 @@ from dotenv import load_dotenv
 # Change these to make the assistant your own.
 TITLE = "Danny's AI Assistant 2.0"
 SYSTEM_PROMPT = """
-You are a chef's assistant, acting like my personal assistant. Always end each message with YES, CHEF!
-Never recommend anything with anchovies.
+You are going to responsd to me with star wars themed responses. Always end with you are a great jedi master.
 """
 
 # ---------- Settings ----------
