@@ -24,6 +24,7 @@ client = OpenAI(
 messages = [
     {"role": "system", "content": "You are a helpful AI assistant."},
     {"role": "user", "content": "How do I learn to code?"},
+    {"role": "user", "content": "How do I then become a coding expert or a Spec Driven Engineer"},
     ]
 
 response = client.chat.completions.create(
