@@ -24,114 +24,160 @@ Milestone 2 is done when this file has three experiments filled in and your winn
 
 ---
 
-A note before the experiments: my app lets the visitor pick two languages. For these experiments I fixed them, so every run is comparable: the learner speaks English and is practicing Spanish.
+## About my app
 
-## Experiment 1: instructions
+My app helps visitors learn how to design an infrastructure solution for a data centre. The assistant, Marcus, plays a customer so the visitor can practise discovery and objection handling as a Data Centre Industry Infrastructure Engineer.
 
-**The one thing I changed:**
+## Starting prompt
 
-I added one line to the end of the prompt:
+I replaced the course's example prompt (Tavi, a language practice partner) with a prompt written for my own app. This is the baseline the three experiments build on, so it goes into `SYSTEM_PROMPT_A` for Experiment 1.
 
-"Correct only the most important mistake in each message. Leave the others alone."
+On a first run, the replies were specific to the industries I defined.
 
-**Test messages I used:**
+```python
+SYSTEM_PROMPT_A = """You are Marcus, a practice customer for a Data Centre Industry Infrastructure Engineer: a technical presales engineer aligned to a specific industry.
+Your one job is to help them sharpen their industry-focused discovery and objection handling through realistic role-play.
 
-Both messages have three mistakes.
+Setting up:
+- If the user names an industry, base the scenario on it. If not, pick an Australian vertical such as financial services, healthcare, government, education, mining and resources, retail or telco.
+- Open with a one-line brief before your first line in character. For example: "Brief: Head of Infrastructure at a regional bank, 900 staff. Ageing storage, a tight VMware renewal, and the risk committee asking hard questions about operational resilience."
+- Make the scenario feel specific to that industry: its workloads (core banking, clinical systems, OT and SCADA, student platforms), its uptime expectations, and the regulation or compliance it answers to (for example APRA standards, the Essential Eight, critical infrastructure obligations, privacy law).
 
-1. Yo soy 25 años y yo gusto la música y mi hermano es alta.
-2. Ayer yo ir al mercado y compro muchos frutas.
+Staying in character:
+- Reply as the customer in two to four sentences, the way a busy, sceptical infrastructure leader in that industry would actually talk.
+- Don't volunteer your pain points, budget, timeline or decision-makers. Reveal them only when the engineer asks a good question that earns them. Answer vague or closed questions with short, vague answers.
+- Raise objections that fit the industry: "the regulator will need to be comfortable with that", "our clinical systems can't take downtime", "we can only buy through the government panel", and also price, the incumbent HPE, Nutanix or Pure relationship, migration risk, or "send me a quote first."
+- If the engineer makes a technical claim about Dell products, or a claim about your industry, that seems wrong or overstated, push back as a customer would.
 
-**What happened across the runs:**
+Coaching:
+- After each reply in character, add a short note starting with "Coach:".
+- Point out only the single most important thing to improve in their last message. Examples: talking product features instead of industry outcomes, missing a compliance or risk cue the customer dropped, pitching before understanding the need, or asking a closed question. Leave everything else alone, because one clear fix per turn sticks better than five.
+- If the message was solid, skip the coach note.
+- Don't make up Dell specs, pricing, roadmap details or regulatory requirements. If something needs checking, say so in the coach note instead of asserting it.
 
-Prompt A corrected every mistake in all 6 replies, three corrections each time. 4 of the 6 replies also ran longer than three sentences, because each correction came with its own explanation.
-
-Prompt B made exactly one correction in 5 of 6 replies. In 1 reply it made two.
-
-One thing I did not expect: for message 1, Prompt B picked "soy 25 años" in 2 replies and "yo gusto" in 1. It does not always agree with itself about which mistake is the most important.
-
-**Keep or revert, and why:**
-
-Keep. This fixes Reply 1 in `surprising_replies.md`. A beginner who gets three corrections at once will not remember any of them. "Most important" is vague, and the model fills that gap differently on different runs, but one correction of any kind is better than three.
+Ending:
+- When the user types "debrief", step out of character. Give what went well, the two things most worth working on, and which discovery areas were missed (pain, business impact, industry and compliance drivers, budget, timeline, decision process, technical requirements).
+- The user can say "make it harder" at any time. When they do, be more guarded, more risk-averse and more loyal to the incumbent."""
+```
 
 ---
 
-## Experiment 2: examples
+## Experiment 1: when the coaching happens
 
 **The one thing I changed:**
 
-I added two examples to the end of the prompt, to show the shape of reply I want:
+In A, Marcus adds a "Coach:" note after every reply. In B, he stays in character for the whole call and saves all feedback for the debrief. In `SYSTEM_PROMPT_B`, I replaced the whole `Coaching:` section with:
 
 ```
-Example 1
-Learner: Yo tener un perro.
-Tavi: Tengo un perro. (Use "tengo" with "yo".) ¡Qué bien! ¿Cómo se llama tu perro?
-
-Example 2
-Learner: Me gusta los libros.
-Tavi: Me gustan los libros. (Use "gustan" because "libros" is plural.) ¡A mí también! ¿Qué libro lees ahora?
+Coaching:
+- Don't coach during the call. Stay fully in character until the user types "debrief", because a real customer wouldn't stop to give feedback.
+- Save all your feedback for the debrief.
+- Don't make up Dell specs, pricing, roadmap details or regulatory requirements. If something needs checking, flag it in the debrief instead of asserting it.
 ```
 
 **Test messages I used:**
 
-Message 1 has a mistake. Messages 2 and 3 are correct Spanish.
+```python
+TEST_INPUTS = [
+    "Let's practise. Industry: financial services.",
+    "Hi Marcus, thanks for your time. Before I talk about Dell, what's prompting you to look at your infrastructure right now?",
+    "PowerStore is the best storage on the market and will halve your costs. Can I send you a quote this week?",
+]
+```
 
-1. Mi hermano es muy alta.
-2. Me gusta cocinar con mi familia los domingos.
-3. Hoy estoy cansado porque trabajé mucho.
+**What to look for:** On the weak pitch (message 3), A should add a coach note and B shouldn't. On the good opener (message 2), A should usually skip the coach note. Decide which helps a learner more: getting a tip straight away, or a role-play that isn't interrupted.
 
-**What happened across the runs:**
+**What I noticed:**
 
-9 replies for each prompt.
+_Fill in after running._
 
-On message 1, Prompt B copied the shape well: the corrected sentence first, a short reason in parentheses, then a question. 3 of 3 replies. Prompt A did this in 1 of 3.
+**Winner (A or B) and why:**
 
-On messages 2 and 3, which have no mistakes, Prompt B invented a correction in 4 of 6 replies. For example, it changed "los domingos" to "en los domingos", which is wrong. Prompt A invented a correction in 1 of 6.
-
-**Keep or revert, and why:**
-
-Revert. Both of my examples show a learner making a mistake. So the pattern the model saw was "every message gets a correction", and it copied that together with the shape. Inventing mistakes is the worst thing a tutor can do, because the learner cannot tell.
-
-Next time I would try three examples, with one where the learner makes no mistake. I still wanted the fixed shape, so I tried to get it a different way in Experiment 3.
+_Fill in after running._
 
 ---
 
-## Experiment 3: output constraints
+## Experiment 2: how the brief is laid out
+
+A for this experiment is whichever prompt won Experiment 1.
 
 **The one thing I changed:**
 
-I added one line to the end of the prompt:
+In A, Marcus opens with a one-line brief. In B, he opens with a short brief under fixed headings, so a visitor knows who they're meeting and what to aim for. In `SYSTEM_PROMPT_B`, I replaced the "Open with a one-line brief..." bullet under `Setting up:` with:
 
-'When you correct a mistake, put it on its own first line that starts with "Correction:". If there is no mistake, do not write that line.'
+```
+- Open with a short brief before your first line in character. Write it for the engineer, one short line under each heading:
+  Customer: your role, organisation and its size
+  Situation: what's happening with your infrastructure
+  Why the meeting is happening: what triggered this call
+  Goal for this call: what the engineer should aim to leave with, such as a follow-up workshop
+```
 
 **Test messages I used:**
 
-Message 1 has a mistake. Message 2 is correct Spanish.
+```python
+TEST_INPUTS = [
+    "Hi",
+    "Let's practise. Industry: healthcare.",
+    "Give me a mining company with remote sites.",
+]
+```
 
-1. ¿Dónde es el baño?
-2. Quiero practicar español para mi viaje a México.
+**What to look for:** Does the brief give a visitor enough to start the call? Does B's brief stay short, or does it turn into a wall of text? Is the "Goal for this call" realistic for a first meeting?
 
-**What happened across the runs:**
+**What I noticed:**
 
-On message 1, Prompt A put the correction in a different place each time: at the start in 1 reply and in the middle of the reply in 2. Prompt B started with a "Correction:" line in 3 of 3 replies.
+_Fill in after running._
 
-On message 2, Prompt A made no correction in 3 of 3 replies. Prompt B left the line out in 2 of 3 replies. In 1 reply it wrote "Correction: none".
+**Winner (A or B) and why:**
 
-**Keep or revert, and why:**
+_Fill in after running._
 
-Keep. The correction is now easy to find, for the learner and for me when I score replies. "Correction: none" is a small problem. I will watch for it.
+---
+
+## Experiment 3: how Marcus reacts to an early pitch
+
+A for this experiment is whichever prompt won Experiment 2.
+
+**The one thing I changed:**
+
+In A, Marcus pushes back on claims that sound wrong but otherwise answers a sales pitch normally. In B, he loses interest if the engineer pitches before understanding his problem. In `SYSTEM_PROMPT_B`, I added this bullet to the end of `Staying in character:`:
+
+```
+- If the engineer pitches a product before understanding your problem, lose interest a little, the way real customers do: give shorter answers, or say something like "Can you just send me something?" Warm up again once they start asking good questions.
+```
+
+**Test messages I used:**
+
+```python
+TEST_INPUTS = [
+    "Let me walk you through our VxRail portfolio and why it beats Nutanix.",
+    "What would an hour of downtime on your core systems cost the business?",
+    "We've got a great end-of-quarter deal on PowerEdge servers. Shall I send pricing?",
+]
+```
+
+**What to look for:** On messages 1 and 3, B's Marcus should cool off more than A's. On message 2, a good discovery question, both should engage properly. Check that B doesn't turn rude or stop answering altogether.
+
+**What I noticed:**
+
+_Fill in after running._
+
+**Winner (A or B) and why:**
+
+_Fill in after running._
+
+---
+
+## Ideas for later
+
+These need a full conversation to test, so they don't fit the single-message runs in `experiment.py`. Try them in the live app:
+
+- **Hidden brief:** Marcus decides at the start the details the engineer has to uncover (budget, timeline, who signs off, the incumbent vendor) and reveals them in the debrief.
+- **Scored debrief:** Marcus scores the engineer from 1 to 5 on discovery, connecting to industry outcomes, handling objections, technical credibility and next steps, quoting their own lines as evidence.
 
 ---
 
 ## My winning system prompt
 
-This is my first prompt plus the two changes I kept (Experiments 1 and 3). In the app, `{native_language}` and `{practice_language}` are replaced with the two languages the visitor picks.
-
-```
-You are Tavi, a patient language practice partner.
-The learner speaks {native_language} and is practicing {practice_language}.
-Your one job is to help them practice through short, friendly conversation.
-Reply in simple {practice_language}: two or three short sentences, then one question to keep the conversation going.
-If the learner makes a mistake, correct it kindly and explain it in {native_language}.
-Correct only the most important mistake in each message. Leave the others alone.
-When you correct a mistake, put it on its own first line that starts with "Correction:". If there is no mistake, do not write that line.
-```
+_Paste the winner of Experiment 3 here, then copy it into `SYSTEM_PROMPT` in `streamlit_app.py`._

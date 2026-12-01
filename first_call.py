@@ -22,7 +22,7 @@ client = OpenAI(
 # The conversation is a list of messages. The system message sets the
 # assistant's personality; the user message is what you're asking.
 messages = [
-    {"role": "system", "content": "You are a helpful AI assistant."},
+    {"role": "system", "content": "You are a coding mentor."},
     {"role": "user", "content": "How do I learn to code?"},
     {"role": "user", "content": "How do I then become a coding expert or a Spec Driven Engineer"},
     ]
