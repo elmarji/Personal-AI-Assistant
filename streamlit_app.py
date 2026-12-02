@@ -8,6 +8,7 @@ import os
 import re
 import sqlite3
 import uuid
+from contextlib import closing
 from pathlib import Path
 
 import openai
@@ -66,8 +67,19 @@ st.title(TITLE)
 # Each chat gets an ID that lives in the page's address (?chat=...), and every
 # message is saved to a SQLite database (chats.db). Bookmark the page and open
 # it later to pick up where you left off.
-db = sqlite3.connect(DB_PATH)
-db.execute(
+#
+# Streamlit can run each rerun (and each button callback) on a different
+# thread, and a SQLite connection only works on the thread that opened it.
+# So every database job opens its own short-lived connection.
+
+
+def run_sql(sql, params=()):
+    """Run one SQL statement, commit it, and return any rows it produced."""
+    with closing(sqlite3.connect(DB_PATH)) as db, db:
+        return db.execute(sql, params).fetchall()
+
+
+run_sql(
     """CREATE TABLE IF NOT EXISTS messages (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         chat_id TEXT NOT NULL,
@@ -76,7 +88,7 @@ db.execute(
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )"""
 )
-db.execute("CREATE INDEX IF NOT EXISTS messages_chat_id ON messages (chat_id)")
+run_sql("CREATE INDEX IF NOT EXISTS messages_chat_id ON messages (chat_id)")
 
 chat_id = st.query_params.get("chat", "")
 if not re.fullmatch(r"[0-9a-f]{32}", chat_id):
@@ -85,7 +97,7 @@ if not re.fullmatch(r"[0-9a-f]{32}", chat_id):
 
 
 def save_messages(*messages):
-    with db:  # commits when the block ends
+    with closing(sqlite3.connect(DB_PATH)) as db, db:  # commits when the block ends
         db.executemany(
             "INSERT INTO messages (chat_id, role, content) VALUES (?, ?, ?)",
             [(chat_id, m["role"], m["content"]) for m in messages],
@@ -93,7 +105,7 @@ def save_messages(*messages):
 
 
 if "messages" not in st.session_state:
-    rows = db.execute(
+    rows = run_sql(
         "SELECT role, content FROM messages WHERE chat_id = ? ORDER BY id", (chat_id,)
     )
     st.session_state.messages = [{"role": role, "content": content} for role, content in rows]
@@ -101,8 +113,7 @@ if "messages" not in st.session_state:
 
 def clear_chat():
     st.session_state.messages = []
-    with db:
-        db.execute("DELETE FROM messages WHERE chat_id = ?", (chat_id,))
+    run_sql("DELETE FROM messages WHERE chat_id = ?", (chat_id,))
 
 
 st.sidebar.button("Clear chat", on_click=clear_chat, use_container_width=True)
