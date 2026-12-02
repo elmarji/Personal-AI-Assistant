@@ -5,6 +5,10 @@ Run it from the terminal:
 """
 
 import os
+import re
+import sqlite3
+import uuid
+from pathlib import Path
 
 import openai
 import streamlit as st
@@ -43,6 +47,7 @@ Ending:
 MODEL = "google/gemma-4-26b-a4b-it:floor"
 MAX_REPLY_TOKENS = 300  # the longest reply allowed, in tokens
 MAX_MESSAGES = 20  # the most messages one visitor can send in a chat
+DB_PATH = Path(__file__).parent / "chats.db"  # the SQLite file that stores conversations
 
 # On your Codespace, the key comes from .env. Once deployed, it comes
 # from the app's secrets. Either way, it never appears in this file.
@@ -57,8 +62,50 @@ st.title(TITLE)
 # ---------- Part 2: this chat's history ----------
 # The model remembers nothing between calls, so the app keeps the whole
 # conversation here and sends all of it every time.
+#
+# Each chat gets an ID that lives in the page's address (?chat=...), and every
+# message is saved to a SQLite database (chats.db). Bookmark the page and open
+# it later to pick up where you left off.
+db = sqlite3.connect(DB_PATH)
+db.execute(
+    """CREATE TABLE IF NOT EXISTS messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chat_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )"""
+)
+db.execute("CREATE INDEX IF NOT EXISTS messages_chat_id ON messages (chat_id)")
+
+chat_id = st.query_params.get("chat", "")
+if not re.fullmatch(r"[0-9a-f]{32}", chat_id):
+    chat_id = uuid.uuid4().hex
+    st.query_params["chat"] = chat_id
+
+
+def save_messages(*messages):
+    with db:  # commits when the block ends
+        db.executemany(
+            "INSERT INTO messages (chat_id, role, content) VALUES (?, ?, ?)",
+            [(chat_id, m["role"], m["content"]) for m in messages],
+        )
+
+
 if "messages" not in st.session_state:
+    rows = db.execute(
+        "SELECT role, content FROM messages WHERE chat_id = ? ORDER BY id", (chat_id,)
+    )
+    st.session_state.messages = [{"role": role, "content": content} for role, content in rows]
+
+
+def clear_chat():
     st.session_state.messages = []
+    with db:
+        db.execute("DELETE FROM messages WHERE chat_id = ?", (chat_id,))
+
+
+st.sidebar.button("Clear chat", on_click=clear_chat, use_container_width=True)
 
 for message in st.session_state.messages:
     st.chat_message(message["role"]).write(message["content"])
@@ -88,4 +135,6 @@ if user_text:
 
     reply = response.choices[0].message.content or "(The model sent back an empty reply.)"
     st.session_state.messages.append({"role": "assistant", "content": reply})
+    # Save the question and the reply together, so a failed call saves nothing
+    save_messages(*st.session_state.messages[-2:])
     st.chat_message("assistant").write(reply)

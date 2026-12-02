@@ -5,3 +5,6 @@
 # Python and notebook clutter
 __pycache__/
 .ipynb_checkpoints/
+
+# Saved conversations (private to whoever had them)
+chats.db
